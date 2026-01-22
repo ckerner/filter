@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+
+function print_usage()
+{
+   PROG=$( basename $0 )
+
+cat <<EOHELP
+
+   Usage: ${PROG} -t TAG -f FILE [ -t TAG -f FILE ] ...
+EOHELP
+
+}
+
+# Parse arguments
+declare -A TAG_TO_FILE
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -h)
+            print_usage
+            exit 1
+            ;;
+        -t)
+            tag="$2"
+            shift 2
+            ;;
+        -f)
+            file="$2"
+            TAG_TO_FILE["$tag"]="$file"
+            shift 2
+            ;;
+        *)
+            echo "Unknown argument: $1" >&2
+            exit 1
+            ;;
+    esac
+done
+
+# Build awk script dynamically
+awk_script='
+{
+    matched = 0
+'
+
+for tag in "${!TAG_TO_FILE[@]}"; do
+    file="${TAG_TO_FILE[$tag]}"
+    awk_script+="
+    if (index(\$0, \"$tag\") > 0) {
+        print \$0 >> \"$file\"
+        fflush(\"$file\")
+        matched = 1
+    }
+"
+done
+
+awk_script+='
+    if (!matched) {
+        print $0
+        fflush()
+    }
+}
+'
+
+awk "$awk_script"
+
