@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
 
+ignore_case=0
+first_match_only=0
+
+declare -a TAGS
+declare -A TAG_TO_FILE
+
 function print_usage()
 {
    PROG=$( basename $0 )
@@ -7,20 +13,35 @@ function print_usage()
 cat <<EOHELP
 
    Usage: ${PROG} -t TAG -f FILE [ -t TAG -f FILE ] ...
+
+   Options:
+   -t TAG     Tag to scan for
+   -f FILE    File to write the tagged output to
+   -i         Ignore case when matching
+   -1         Stop matching after the first match
+   -h         This help screen
+
 EOHELP
 
 }
 
-# Parse arguments
-declare -A TAG_TO_FILE
 while [[ $# -gt 0 ]]; do
     case "$1" in
         -h)
             print_usage
             exit 1
             ;;
+        -i)
+            ignore_case=1
+            shift
+            ;;
+        -1)
+            first_match_only=1
+            shift
+            ;;
         -t)
             tag="$2"
+            TAGS+=("$tag")
             shift 2
             ;;
         -f)
@@ -35,21 +56,40 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-# Build awk script dynamically
 awk_script='
+BEGIN {
+'
+
+if [[ $ignore_case -eq 1 ]]; then
+    awk_script+='
+    IGNORECASE = 1
+'
+fi
+
+awk_script+='
+}
 {
     matched = 0
 '
 
-for tag in "${!TAG_TO_FILE[@]}"; do
+for tag in "${TAGS[@]}"; do
     file="${TAG_TO_FILE[$tag]}"
     awk_script+="
-    if (index(\$0, \"$tag\") > 0) {
+    if (!matched && index(\$0, \"$tag\") > 0) {
         print \$0 >> \"$file\"
         fflush(\"$file\")
         matched = 1
+"
+
+    if [[ $first_match_only -eq 1 ]]; then
+        awk_script+="
+        next
+"
+    else
+        awk_script+="
     }
 "
+    fi
 done
 
 awk_script+='
