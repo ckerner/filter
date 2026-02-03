@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 
+#set -x
+
 ignore_case=0
 first_match_only=0
+dump_code=0
 
 declare -a TAGS
 declare -A TAG_TO_FILE
@@ -12,18 +15,24 @@ function print_usage()
 
 cat <<EOHELP
 
-   Usage: ${PROG} -t TAG -f FILE [ -t TAG -f FILE ] ...
+   Usage: ${PROG} [ -i ] [ -1 ] [ -d ] -t TAG -f FILE [ -t TAG -f FILE ] ...
 
    Options:
    -t TAG     Tag to scan for
    -f FILE    File to write the tagged output to
    -i         Ignore case when matching
    -1         Stop matching after the first match
+   -d         Dumps the generated code to a file: filter.awk
    -h         This help screen
 
 EOHELP
 
 }
+
+if [[ $# -eq 0 ]] ; then
+   print_usage | grep -C 1 Usage
+   exit 0
+fi
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -37,6 +46,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         -1)
             first_match_only=1
+            shift
+            ;;
+        -d)
+            dump_code=1
             shift
             ;;
         -t)
@@ -75,15 +88,16 @@ awk_script+='
 for tag in "${TAGS[@]}"; do
     file="${TAG_TO_FILE[$tag]}"
     awk_script+="
-    if (!matched && index(\$0, \"$tag\") > 0) {
+    if (index(\$0, \"$tag\") > 0) {
         print \$0 >> \"$file\"
         fflush(\"$file\")
-        matched = 1
+        matched = matched + 1
 "
 
     if [[ $first_match_only -eq 1 ]]; then
         awk_script+="
         next
+    }
 "
     else
         awk_script+="
@@ -93,12 +107,16 @@ for tag in "${TAGS[@]}"; do
 done
 
 awk_script+='
-    if (!matched) {
+    if (matched == 0) {
         print $0
         fflush()
     }
 }
 '
+
+if [[ $dump_code -eq 1 ]] ; then
+   echo "$awk_script" >filter.awk
+fi
 
 awk "$awk_script"
 
