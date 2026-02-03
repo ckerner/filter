@@ -15,7 +15,7 @@ function print_usage()
 
 cat <<EOHELP
 
-   Usage: ${PROG} [ -i ] [ -1 ] [ -d ] -t TAG -f FILE [ -t TAG -f FILE ] ...
+   Usage: ${PROG} [-i] [-1] [-d] -t TAG -f FILE [ -t TAG -f FILE ... ]
 
    Options:
    -t TAG     Tag to scan for
@@ -69,40 +69,32 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-awk_script='
-BEGIN {
-'
-
-if [[ $ignore_case -eq 1 ]]; then
-    awk_script+='
-    IGNORECASE = 1
-'
-fi
-
 awk_script+='
-}
 {
     matched = 0
 '
 
 for tag in "${TAGS[@]}"; do
     file="${TAG_TO_FILE[$tag]}"
+    if [[ $ignore_case -eq 1 ]]; then
+       awk_script+="
+    if (index(tolower(\$0), tolower(\"$tag\")) > 0) { "
+    else
+       awk_script+="
+    if (index(\$0, \"$tag\") > 0) { "
+    fi
     awk_script+="
-    if (index(\$0, \"$tag\") > 0) {
         print \$0 >> \"$file\"
         fflush(\"$file\")
-        matched = matched + 1
-"
+        matched++ "
 
     if [[ $first_match_only -eq 1 ]]; then
         awk_script+="
         next
-    }
-"
+    } "
     else
         awk_script+="
-    }
-"
+    } "
     fi
 done
 

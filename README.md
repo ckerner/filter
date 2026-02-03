@@ -13,13 +13,14 @@ This is installed with a simple 'make install'.
 
 ## Usage
 
-   Usage: filter [-i] [-1] -t TAG -f FILE [ -t TAG -f FILE ] ...
+   Usage: filter [-i] [-1] [-d] -t TAG -f FILE [ -t TAG -f FILE ] ...
 
    Options:
    -t TAG     Tag to scan for
    -f FILE    File to write the tagged output to
    -i         Ignore case when matching
    -1         Stop matching after the first match
+   -d         Dumps the generated code to a file: filter.awk
    -h         This help screen
 
 cat OUTPUT | filter -t TAG1 -f FILE.one -t TAG2 -f FILE.two | tee remaining.output
