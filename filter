@@ -5,6 +5,7 @@
 ignore_case=0
 first_match_only=0
 dump_code=0
+append_files=0
 
 declare -a TAGS
 declare -A TAG_TO_FILE
@@ -15,11 +16,12 @@ function print_usage()
 
 cat <<EOHELP
 
-   Usage: ${PROG} [-i] [-1] [-d] -t TAG -f FILE [ -t TAG -f FILE ... ]
+   Usage: ${PROG} [-a] [-i] [-1] [-d] -t TAG -f FILE [ -t TAG -f FILE ... ]
 
    Options:
    -t TAG     Tag to scan for
    -f FILE    File to write the tagged output to
+   -a         Append to the log files
    -i         Ignore case when matching
    -1         Stop matching after the first match
    -d         Dumps the generated code to a file: filter.awk
@@ -42,6 +44,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         -i)
             ignore_case=1
+            shift
+            ;;
+        -a)
+            append_files=1
             shift
             ;;
         -1)
@@ -69,6 +75,7 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
+
 awk_script+='
 {
     matched = 0
@@ -76,6 +83,12 @@ awk_script+='
 
 for tag in "${TAGS[@]}"; do
     file="${TAG_TO_FILE[$tag]}"
+
+    # Remove any output files unless appending
+    if [[ $append_files -eq 0 ]] ; then
+       rm ${file} &>/dev/null
+    fi
+
     if [[ $ignore_case -eq 1 ]]; then
        awk_script+="
     if (index(tolower(\$0), tolower(\"$tag\")) > 0) { "
