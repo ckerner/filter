@@ -18,6 +18,7 @@ This is installed with a simple 'make install'.
    Options:
    -t TAG     Tag to scan for
    -f FILE    File to write the tagged output to
+   -p         Print matches to stdout as well as log them
    -a         Append to the log files
    -i         Ignore case when matching
    -1         Stop matching after the first match

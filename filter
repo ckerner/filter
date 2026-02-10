@@ -6,6 +6,7 @@ ignore_case=0
 first_match_only=0
 dump_code=0
 append_files=0
+print_all=0
 
 declare -a TAGS
 declare -A TAG_TO_FILE
@@ -21,6 +22,7 @@ cat <<EOHELP
    Options:
    -t TAG     Tag to scan for
    -f FILE    File to write the tagged output to
+   -p         Print matches to stdout as well as log them
    -a         Append to the log files
    -i         Ignore case when matching
    -1         Stop matching after the first match
@@ -44,6 +46,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         -i)
             ignore_case=1
+            shift
+            ;;
+        -p)
+            print_all=1
             shift
             ;;
         -a)
@@ -76,10 +82,11 @@ while [[ $# -gt 0 ]]; do
 done
 
 
-awk_script+='
+awk_script+="
 {
     matched = 0
-'
+    print_all = $print_all
+"
 
 for tag in "${TAGS[@]}"; do
     file="${TAG_TO_FILE[$tag]}"
@@ -112,7 +119,7 @@ for tag in "${TAGS[@]}"; do
 done
 
 awk_script+='
-    if (matched == 0) {
+    if (matched == 0 || print_all == 1) {
         print $0
         fflush()
     }
