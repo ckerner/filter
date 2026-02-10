@@ -110,6 +110,10 @@ for tag in "${TAGS[@]}"; do
 
     if [[ $first_match_only -eq 1 ]]; then
         awk_script+="
+	if (print_all == 1 ) {
+            print \$0
+            fflush()
+        }
         next
     } "
     else
